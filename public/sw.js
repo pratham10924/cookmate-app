@@ -1,9 +1,9 @@
 /* CookMate AI service worker: makes the web app installable and usable offline. */
-const VERSION = "cookmate-v2";
+const VERSION = "cookmate-v3";
 const SHELL = [
-  "./", "index.html", "manifest.webmanifest", "css/app.css?v=2",
-  "js/config.js", "js/native.js?v=2", "js/data.js?v=2", "js/i18n.js?v=2", "js/core.js?v=2",
-  "js/voice.js?v=2", "js/kitchen.js?v=2", "js/lists.js?v=2", "js/main.js?v=2",
+  "./", "index.html", "manifest.webmanifest", "css/app.css?v=3",
+  "js/config.js", "js/native.js?v=3", "js/data.js?v=3", "js/i18n.js?v=3", "js/core.js?v=3",
+  "js/voice.js?v=3", "js/kitchen.js?v=3", "js/lists.js?v=3", "js/tools.js?v=3", "js/main.js?v=3",
   "icons/icon-192.png", "icons/icon-512.png", "icons/favicon-32.png"
 ];
 

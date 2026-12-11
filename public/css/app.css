@@ -538,3 +538,29 @@ body.native .note:not(.offline){display:none}
   body.has-timers .mic-fab{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
   body.has-timers .toast{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
 }
+
+/* ---------- kitchen tools: packet scan + photo ---------- */
+.tools-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.2rem}
+.tool-btn{display:flex;align-items:center;gap:.9rem;text-align:left;color:inherit;cursor:pointer;width:100%}
+.tool-btn .tool-ic{width:46px;height:46px;flex:none;border-radius:14px;display:grid;place-items:center;background:rgba(240,165,58,.16);color:var(--saffron)}
+.tool-btn .tool-ic svg{width:24px;height:24px}
+.tool-btn b{display:block;font-family:var(--font-display);font-size:1.05rem}
+.tool-btn span span{font-size:.88rem;color:var(--muted)}
+.tool-busy{display:flex;flex-direction:column;align-items:center;gap:.8rem;padding:1.6rem 0;text-align:center}
+.spinner{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--saffron);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation-duration:2.4s}}
+.verdict{display:flex;gap:.6rem;align-items:flex-start;border-radius:12px;padding:.7rem .85rem;margin:0 0 .8rem;font-size:.95rem;border:1px solid var(--line)}
+.verdict .icon{flex:none;width:20px;height:20px;margin-top:1px}
+.verdict.bad{border-color:rgba(226,85,63,.6);background:rgba(226,85,63,.14);color:#ffd2c7}
+.verdict.bad .icon{color:var(--chili)}
+.verdict.warn{border-color:rgba(240,165,58,.55);background:rgba(240,165,58,.12);color:#ffe2b8}
+.verdict.warn .icon{color:var(--saffron)}
+.verdict.ok{border-color:rgba(127,176,105,.6);background:rgba(127,176,105,.14);color:#cdeccf}
+.verdict.ok .icon{color:var(--herb)}
+.verdict.info{background:rgba(0,0,0,.2);color:var(--muted)}
+.facts{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1rem;border:1px dashed var(--line);border-radius:12px;padding:.55rem .85rem;margin-bottom:.8rem;font-size:.92rem}
+.facts b{color:var(--saffron)}
+.nscore{font-weight:600;border-radius:8px;padding:.1rem .5rem;color:#111}
+.nscore.g-a{background:#2f9e4f;color:#fff}.nscore.g-b{background:#85bb2f}.nscore.g-c{background:#fecb02}.nscore.g-d{background:#ee8100}.nscore.g-e{background:#e63e11;color:#fff}
+#tool-modal a{color:var(--saffron)}

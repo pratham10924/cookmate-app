@@ -54,6 +54,11 @@ CREATE TABLE IF NOT EXISTS shopping (
   data        TEXT NOT NULL,
   updated_at  INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS products (
+  code        TEXT PRIMARY KEY,
+  data        TEXT,
+  fetched_at  INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS meta (
   key         TEXT PRIMARY KEY,
   value       TEXT NOT NULL

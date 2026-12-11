@@ -241,6 +241,10 @@ function renderDashboard(){
       <button class="cta" id="dash-start"><span class="mic-sm"><svg><use href="#i-mic"/></svg></span><span><b>${esc(t("startCooking"))}</b><span>${esc(t("startCookingSub"))}</span></span></button>
       ${cont}
     </div>
+    <div class="tools-row">
+      <button class="panel tool-btn" id="scan-btn"><span class="tool-ic"><svg><use href="#i-scan"/></svg></span><span><b>${esc(t("scanBtn"))}</b><span>${esc(t("scanSub"))}</span></span></button>
+      ${API.online && API.ai ? `<button class="panel tool-btn" id="photo-cook"><span class="tool-ic"><svg><use href="#i-camera"/></svg></span><span><b>${esc(t("photoBtn"))}</b><span>${esc(t("photoSub"))}</span></span></button>` : ""}
+    </div>
     <div class="dash-grid">
       <section class="panel">
         <h3>${esc(t("recentSearches"))} ${searches.length?`<button class="link-btn ${S.clearArm?"danger":""}" id="clear-hist">${esc(S.clearArm?t("confirmClear"):t("clearHistory"))}</button>`:""}</h3>

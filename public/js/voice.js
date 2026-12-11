@@ -242,7 +242,9 @@ function armWake(){
   setMicStatus();
   setTimeout(()=>{ if(S.armedUntil && Date.now()>=S.armedUntil){ S.armedUntil = 0; setMicStatus(); } }, 7100);
 }
-function isEcho(txt){ const s = norm(txt).trim(); return S.speakingNow && s.length > 1 && (S.spoken||"").includes(" "+s+" "); }
+// The mic hears CookMate's own voice. A phrase is treated as that echo only if it has 2+ words that
+// appear in the sentence being spoken, so single-word commands like "next" or "pause" always work.
+function isEcho(txt){ const s = norm(txt).trim(); return S.speakingNow && s.split(" ").length >= 2 && (S.spoken||"").includes(" "+s+" "); }
 function processHeard(txt, quickType){
   if(S.speakingNow){
     // while speaking, only accept short control commands that are not an echo of our own voice

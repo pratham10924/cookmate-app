@@ -43,7 +43,7 @@ const regionName = id => { const g = REGIONS.find(x=>x.id===id); return g ? (g[S
 /* ---------- handle a command ---------- */
 async function handleInput(text, fromVoice=false, pre=null){
   addMsg("user", esc(text));
-  if(fromVoice) bumpStat("voice");
+  if(fromVoice){ bumpStat("voice"); NATIVE.buzz("tap"); }
   let p = pre || parse(text);
   if(p.type==="unknown" && !CONTENT.includes(S.lang)){
     const en = await mt(text, "en", S.lang);   // translate the command to English and try again
@@ -280,7 +280,7 @@ function tickTimers(){
   renderTimers();
 }
 function onTimerDone(x){
-  beep(); try{ navigator.vibrate && navigator.vibrate([400,200,400,200,400]); }catch(e){}
+  beep(); NATIVE.buzz("alarm");
   saveTimers();
   if(!NATIVE.isNative && document.hidden && "Notification" in window && Notification.permission==="granted"){ try{ new Notification("CookMate AI", {body: x.label+" · "+t("timerDone")}); }catch(e){} }
   reply("timerDone", x.label).then(m=>{

@@ -264,4 +264,84 @@ router.post("/assistant", async (req, res) => {
   }
 });
 
+/* ---------------- Packet scan: Open Food Facts (free, no key) ---------------- */
+// The app scans a barcode; the server looks it up and caches it for a week so repeat scans are instant.
+const OFF_FIELDS = "product_name,product_name_en,product_name_hi,brands,quantity,allergens_tags,traces_tags,ingredients_analysis_tags,nutriscore_grade,nutriments";
+const OFF_URL = () => process.env.OFF_BASE_URL || "https://world.openfoodfacts.org";
+const getProduct = db.prepare("SELECT data, fetched_at FROM products WHERE code = ?");
+const putProduct = db.prepare("INSERT INTO products (code, data, fetched_at) VALUES (?, ?, ?) ON CONFLICT(code) DO UPDATE SET data = excluded.data, fetched_at = excluded.fetched_at");
+const WEEK = 7 * 864e5;
+
+function slimProduct(p) {
+  const n = p.nutriments || {};
+  const num = (v) => (typeof v === "number" && isFinite(v) ? Math.round(v * 10) / 10 : null);
+  const tags = (a) => (Array.isArray(a) ? a.map(String).slice(0, 40) : []);
+  return {
+    product_name: String(p.product_name || p.product_name_en || "").slice(0, 200),
+    product_name_hi: String(p.product_name_hi || "").slice(0, 200),
+    brands: String(p.brands || "").slice(0, 200),
+    quantity: String(p.quantity || "").slice(0, 60),
+    allergens_tags: tags(p.allergens_tags),
+    traces_tags: tags(p.traces_tags),
+    ingredients_analysis_tags: tags(p.ingredients_analysis_tags),
+    nutriscore_grade: /^[a-e]$/.test(p.nutriscore_grade || "") ? p.nutriscore_grade : "",
+    kcal_100g: num(n["energy-kcal_100g"]),
+    protein_100g: num(n.proteins_100g),
+  };
+}
+
+router.get("/product/:code", async (req, res) => {
+  const code = String(req.params.code);
+  if (!/^\d{8,14}$/.test(code)) return res.status(400).json({ error: "invalid_barcode" });
+  const hit = getProduct.get(code);
+  if (hit && Date.now() - hit.fetched_at < WEEK) {
+    return hit.data ? res.json({ product: JSON.parse(hit.data), cached: true }) : res.status(404).json({ error: "not_found" });
+  }
+  try {
+    const r = await fetch(`${OFF_URL()}/api/v2/product/${code}.json?fields=${OFF_FIELDS}`, {
+      headers: { "User-Agent": "CookMateAI/2.1 (https://github.com/pratham10924/cookmate-app)" },
+      signal: AbortSignal.timeout(10000),
+    });
+    const j = await r.json().catch(() => null);
+    if (r.status === 404 || (j && j.status === 0)) { putProduct.run(code, null, Date.now()); return res.status(404).json({ error: "not_found" }); }
+    if (!r.ok || !j || !j.product) throw new Error("off_" + r.status);
+    const product = slimProduct(j.product);
+    putProduct.run(code, JSON.stringify(product), Date.now());
+    res.json({ product });
+  } catch (e) {
+    console.error("[product]", e.message);
+    if (hit && hit.data) return res.json({ product: JSON.parse(hit.data), cached: true });   // old copy beats nothing
+    res.status(502).json({ error: "lookup_failed" });
+  }
+});
+
+/* ---------------- "What can I cook?" from a photo (Claude vision, optional) ---------------- */
+router.post("/vision/ingredients", async (req, res) => {
+  if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: "assistant_disabled" });
+  const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+=*)$/.exec(String(req.body.image || ""));
+  if (!m || m[2].length > 4_000_000) return res.status(400).json({ error: "invalid_image" });
+  const ing = allIngredients();
+  const list = Object.entries(ing).map(([k, v]) => `${k} = ${v.en}`).join("\n");
+  const system =
+    `You look at a photo from a home kitchen (fridge, counter, shopping bag) for an Indian cooking app and say which ingredients are visible. ` +
+    `Only use keys from this list (key = name):\n${list}\n` +
+    `Reply with ONLY a JSON array of keys, for example ["onion","tomato"]. Include only things you can actually see. If no food is visible, reply [].`;
+  try {
+    const out = await claude({
+      system, max_tokens: 300, timeout: 40000,
+      messages: [{ role: "user", content: [
+        { type: "image", source: { type: "base64", media_type: "image/" + m[1], data: m[2] } },
+        { type: "text", text: "Which of the listed ingredients can you see in this photo?" },
+      ] }],
+    });
+    const a = out.indexOf("["), b = out.lastIndexOf("]");
+    const arr = a >= 0 && b > a ? JSON.parse(out.slice(a, b + 1)) : [];
+    const ingredients = [...new Set((Array.isArray(arr) ? arr : []).map(String).filter((k) => ing[k]))].slice(0, 20);
+    res.json({ ingredients });
+  } catch (e) {
+    console.error("[vision]", e.message);
+    res.status(502).json({ error: "vision_failed" });
+  }
+});
+
 module.exports = router;

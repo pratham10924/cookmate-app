@@ -7,12 +7,26 @@ delete process.env.ANTHROPIC_API_KEY;
 // a fake Claude API so translation + assistant can be tested offline
 const http = require("http");
 let mockCalls = 0;
+let offCalls = 0, lastUA = "";
 const mock = http.createServer((q, r) => { let b = ""; q.on("data", (d) => (b += d)); q.on("end", () => {
-  mockCalls++; const j = JSON.parse(b); r.setHeader("content-type", "application/json");
+  r.setHeader("content-type", "application/json");
+  if (q.url.startsWith("/api/v2/product/")) {   // fake Open Food Facts
+    offCalls++; lastUA = q.headers["user-agent"] || "";
+    const code = q.url.split("/")[4].split(".")[0];
+    if (code === "8901058000017") return r.end(JSON.stringify({ status: 1, product: { product_name: "Masala Noodles", brands: "TestCo", allergens_tags: ["en:gluten", "en:milk"], traces_tags: ["en:peanuts"], ingredients_analysis_tags: ["en:vegetarian"], nutriscore_grade: "d", nutriments: { "energy-kcal_100g": 427.33, proteins_100g: 8.21 }, secret: "x" } }));
+    if (code === "5000000000000") { r.statusCode = 500; return r.end("{}"); }
+    r.statusCode = 404; return r.end(JSON.stringify({ status: 0, status_verbose: "product not found" }));
+  }
+  mockCalls++; const j = JSON.parse(b);
+  if (Array.isArray(j.messages[0].content)) {   // photo request
+    const img = j.messages[0].content.find((c) => c.type === "image");
+    return r.end(JSON.stringify({ content: [{ type: "text", text: img && img.source.data ? 'I see: ["onion","tomato","unicorn","onion"]' : "[]" }] }));
+  }
   const text = /JSON array/.test(j.system) ? JSON.stringify(JSON.parse(j.messages[0].content).map((x) => "MR:" + x)) : "Mock answer";
   r.end(JSON.stringify({ content: [{ type: "text", text }] }));
 }); }).listen(0);
 process.env.ANTHROPIC_BASE_URL = "http://localhost:" + mock.address().port;
+process.env.OFF_BASE_URL = "http://localhost:" + mock.address().port;
 const app = require("../src/server");
 
 let server, base, token;
@@ -112,6 +126,36 @@ test("translation uses Claude when a key is set, and caches", async () => {
 test("assistant disabled without key", async () => {
   assert.equal((await call("/assistant/status")).body.enabled, false);
   assert.equal((await call("/assistant", { method: "POST", body: { message: "hi" } })).status, 503);
+});
+
+test("packet scan: Open Food Facts lookup, cache, not found, errors", async () => {
+  assert.equal((await call("/product/abc")).status, 400);
+  const a = await call("/product/8901058000017");
+  assert.equal(a.status, 200);
+  assert.equal(a.body.product.product_name, "Masala Noodles");
+  assert.deepEqual(a.body.product.allergens_tags, ["en:gluten", "en:milk"]);
+  assert.equal(a.body.product.kcal_100g, 427.3); assert.equal(a.body.product.protein_100g, 8.2);
+  assert.equal(a.body.product.secret, undefined, "only the fields we need are kept");
+  assert.match(lastUA, /^CookMateAI\//, "sends an app User-Agent");
+  const n = offCalls;
+  const b = await call("/product/8901058000017");
+  assert.equal(b.body.cached, true); assert.equal(offCalls, n, "second scan served from cache");
+  assert.equal((await call("/product/1234567890128")).status, 404);
+  assert.equal((await call("/product/5000000000000")).status, 502);
+});
+
+test("photo to ingredients (Claude vision)", async () => {
+  const img = "data:image/jpeg;base64," + Buffer.from("fake-jpeg").toString("base64");
+  assert.equal((await call("/vision/ingredients", { method: "POST", body: { image: img } })).status, 503, "off without a key");
+  process.env.ANTHROPIC_API_KEY = "test-key";
+  assert.equal((await call("/vision/ingredients", { method: "POST", body: { image: "not an image" } })).status, 400);
+  const r = await call("/vision/ingredients", { method: "POST", body: { image: img } });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.ingredients, ["onion", "tomato"], "unknown keys dropped, duplicates removed");
+  // a ~2 MB photo is accepted (bigger than the normal 512 kb limit)
+  const big = "data:image/jpeg;base64," + "A".repeat(2_000_000);
+  assert.equal((await call("/vision/ingredients", { method: "POST", body: { image: big } })).status, 200);
+  delete process.env.ANTHROPIC_API_KEY;
 });
 
 test("account delete cascades", async () => {

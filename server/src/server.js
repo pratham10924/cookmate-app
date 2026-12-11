@@ -21,7 +21,7 @@ app.use(
         scriptSrc: ["'self'", "'unsafe-inline'"],
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
-        connectSrc: ["'self'", "https://api.mymemory.translated.net"],
+        connectSrc: ["'self'", "https://api.mymemory.translated.net", "https://world.openfoodfacts.org"],
         imgSrc: ["'self'", "data:", "https://images.unsplash.com"],
         mediaSrc: ["'self'", "data:", "blob:"],
         // only force https in production; locally the app is often tested over http://<laptop-ip>:3000
@@ -32,12 +32,15 @@ app.use(
 );
 // Allow the page to call the API when opened from another origin (e.g. a dev server).
 app.use(cors({ origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(",") : true }));
+app.use("/api/vision", express.json({ limit: "4mb" }));   // photos for "what can I cook?"
 app.use(express.json({ limit: "512kb" }));
 
 // Rate limits: tight on login/signup, looser on the rest, tight on the paid AI endpoint.
 app.use("/api/auth/login", rateLimit({ windowMs: 15 * 60e3, limit: 20 }));
 app.use("/api/auth/signup", rateLimit({ windowMs: 60 * 60e3, limit: 10 }));
 app.use("/api/assistant", rateLimit({ windowMs: 60e3, limit: 15 }));
+app.use("/api/vision", rateLimit({ windowMs: 60e3, limit: 6 }));
+app.use("/api/product", rateLimit({ windowMs: 60e3, limit: 30 }));
 app.use("/api", rateLimit({ windowMs: 60e3, limit: 300 }));
 
 app.get("/api/health", (req, res) => {

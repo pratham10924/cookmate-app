@@ -82,6 +82,17 @@ After any change in `public/`, run `npx cap sync` before rebuilding.
 
 You need a Mac with Xcode: `npm install && npm run app:ios`, then in Xcode set your Team and press ▶. Microphone and speech-recognition permission texts are already in `Info.plist`.
 
+## What's new in 2.1
+
+| Feature | How it works | Needs |
+|---|---|---|
+| **Scan a packet** (Home → Scan a packet) | Photo of the barcode → read on the phone (BarcodeDetector or the bundled ZXing library) → product looked up in [Open Food Facts](https://world.openfoodfacts.org) → warning if it contains your allergens, may contain traces, or doesn't fit your diet. Also shows kcal, protein and Nutri-Score, and can add it to the shopping list. You can type the number instead. The last 40 scans work offline | Internet. Free, no key |
+| **What can I cook?** (Home) | Photo of your fridge or ingredients → Claude names the ingredients it sees → recipe ideas from the 55 recipes | Server with `ANTHROPIC_API_KEY`. The button is hidden otherwise |
+| **Vibration** | Short buzz when a voice command is understood, strong buzz when a timer ends or an allergen is found | Nothing (Capacitor Haptics in the app, `navigator.vibrate` on the web) |
+| **Offline / back online notice** | Tells you when the internet drops, and reconnects to the server when it's back | Nothing (Capacitor Network in the app) |
+
+Open Food Facts is community data: some Indian products are missing, so always check the label.
+
 ## What's new in 2.0
 
 | # | Feature | Where |
@@ -119,6 +130,8 @@ Edit the files in `server/data/src/` (`recipes-north.js` etc.), then run `npm ru
 | GET / PUT | `/api/shopping` | Bearer | Shopping list |
 | POST | `/api/translate` | | `{texts, from, to}`; Claude or MyMemory, cached |
 | POST | `/api/assistant` | | AI answer with recipe, allergy and diet context |
+| GET | `/api/product/:barcode` | | Open Food Facts lookup, cached for a week |
+| POST | `/api/vision/ingredients` | | `{image: "data:image/jpeg;base64,…"}` → `{ingredients:[keys]}` (Claude) |
 
 ## Deploying the server
 

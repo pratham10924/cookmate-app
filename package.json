@@ -1,6 +1,6 @@
 {
   "name": "cookmate-ai",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "CookMate AI: hands-free multilingual cooking assistant (web, PWA, Android and iOS app)",
   "scripts": {
@@ -19,9 +19,12 @@
     "@capacitor-community/text-to-speech": "6.1.0",
     "@capacitor/android": "7.6.9",
     "@capacitor/app": "7.1.2",
+    "@capacitor/camera": "7.0.5",
     "@capacitor/core": "7.6.9",
+    "@capacitor/haptics": "7.0.5",
     "@capacitor/ios": "7.6.9",
     "@capacitor/local-notifications": "7.0.7",
+    "@capacitor/network": "7.0.4",
     "@capacitor/share": "7.0.4",
     "@capacitor/splash-screen": "7.0.5",
     "@capacitor/status-bar": "7.0.6"
