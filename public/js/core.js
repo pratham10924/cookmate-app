@@ -10,6 +10,27 @@ const store = {
   del(k){ try{ localStorage.removeItem(k); }catch(e){} }
 };
 function hash(str){ let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for(let i=0;i<str.length;i++){ const c=str.charCodeAt(i); h1=Math.imul(h1^c,2654435761); h2=Math.imul(h2^c,1597334677);} h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909); h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909); return (4294967296*(2097151&h2)+(h1>>>0)).toString(36); }
+// Device-only (offline) accounts: PBKDF2-SHA256, 210,000 rounds, random salt per user.
+// (Server accounts use bcrypt on the server instead.)
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+async function pbkdf2(pass, saltB64){
+  const salt = Uint8Array.from(atob(saltB64), c=>c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveBits"]);
+  return b64(await crypto.subtle.deriveBits({name:"PBKDF2", hash:"SHA-256", salt, iterations:210000}, key, 256));
+}
+async function makePassHash(pass){
+  if(!(window.crypto && crypto.subtle)) return hash(pass);   // very old / insecure-context browsers only
+  const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+  return "pbkdf2$" + salt + "$" + await pbkdf2(pass, salt);
+}
+async function checkPassHash(stored, email, pass){
+  if(stored && stored.startsWith("pbkdf2$")){
+    if(!(window.crypto && crypto.subtle)) return false;
+    const [, salt, h] = stored.split("$");
+    return (await pbkdf2(pass, salt)) === h;
+  }
+  return stored === hash(email+"|"+pass);   // accounts made before this update
+}
 function toast(msg){ const el=$("#toast"); el.textContent=msg; el.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>el.hidden=true,2600); }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 
@@ -104,7 +125,7 @@ async function mt(text, to, from="en"){
   if(MT[bucketKey][text]) return MT[bucketKey][text];
   if(API.online){
     try{
-      const r = await api("/translate", {method:"POST", timeout:30000, body:{text, from, to: from==="en" ? to : "en"}});
+      const r = await api("/translate", {method:"POST", timeout:30000, body:{text, from, to: from==="en" ? to : "en", nocache: from!=="en"}});
       const out = r.translations && r.translations[0];
       if(r.failed || !out) throw new Error("mt");
       MT[bucketKey][text] = out; saveMT(); return out;
@@ -235,12 +256,14 @@ async function onAuthSubmit(e){
   const users = store.get("cv_users", {});
   if(S.authMode==="signup"){
     if(users[email]){ err.textContent=t("errExists"); return; }
-    users[email] = {name, email, pass:hash(email+"|"+pass), lang, langs:defaultLangs(lang), prefs:{}};
+    users[email] = {name, email, pass: await makePassHash(pass), lang, langs:defaultLangs(lang), prefs:{}};
     store.set("cv_users", users);
   }else{
     const u = users[email];
-    if(!u || u.pass!==hash(email+"|"+pass)){ err.textContent=t("errLogin"); return; }
-    if(lang && lang!==u.lang){ u.lang=lang; if(!u.langs.includes(lang)) u.langs.push(lang); store.set("cv_users", users); }
+    if(!u || !(await checkPassHash(u.pass, email, pass))){ err.textContent=t("errLogin"); return; }
+    if(!u.pass.startsWith("pbkdf2$") && window.crypto && crypto.subtle) u.pass = await makePassHash(pass);   // upgrade old hashes
+    if(lang && lang!==u.lang){ u.lang=lang; if(!u.langs.includes(lang)) u.langs.push(lang); }
+    store.set("cv_users", users);
   }
   store.set("cv_session", email);
   startApp(store.get("cv_users",{})[email]);
@@ -361,6 +384,10 @@ function renderSettings(){
     <section class="set-sec row">
       <div><h4>${esc(S.user.name)}</h4><p class="muted small">${esc(S.user.email || t("guest"))}</p></div>
       <button type="button" class="btn small" id="logout2">${esc(t("logout"))}</button>
+    </section>
+    <section class="set-sec row">
+      <div><h4>${esc(t("deleteAccount"))}</h4><p class="muted small">${esc(t("deleteAccountSub"))} <a href="privacy.html" target="_blank" rel="noopener">${esc(t("privacyPolicy"))}</a></p></div>
+      <button type="button" class="btn small danger" id="delete-account">${esc(S.deleteArm ? t("confirmDelete") : t("deleteAccount"))}</button>
     </section>`;
 }
 function openSettings(){ renderSettings(); openModal("settings-modal"); }
@@ -381,6 +408,23 @@ async function saveSettings(){
   closeModal("settings-modal");
   applyDietDefault(true); renderStage(); renderHud(); setMicStatus();
   if(S.view==="dash") renderDashboard();
+}
+
+/* Delete account: removes everything on the server (if signed in) and on this device. Two taps to confirm. */
+async function deleteAccount(){
+  if(!S.deleteArm){ S.deleteArm = true; renderSettings(); setTimeout(()=>{ if(S.deleteArm){ S.deleteArm=false; if(!$("#settings-modal").hidden) renderSettings(); } }, 5000); return; }
+  S.deleteArm = false;
+  const u = S.user, key = userKey();
+  if(u.id){
+    if(!API.online){ toast(t("errServer")); return; }
+    try{ await api("/auth/me", {method:"DELETE"}); }catch(e){ toast(t("errServer")); return; }
+  }else if(u.email){
+    const users = store.get("cv_users", {}); delete users[u.email]; store.set("cv_users", users);
+  }else store.del("cv_guest");
+  ["cv_hist_","cv_fav_","cv_shop_","cv_timers_"].forEach(p=>store.del(p+key));
+  store.del("cv_mt"); store.del("cv_catalog");
+  toast(t("accountDeleted"));
+  logout();
 }
 
 /* PWA install prompt */

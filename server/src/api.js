@@ -184,7 +184,10 @@ router.post("/translate", async (req, res) => {
   const texts = (Array.isArray(req.body.texts) ? req.body.texts : [req.body.text]).filter(Boolean).map((s) => String(s).slice(0, 480)).slice(0, 100);
   if (!/^[a-z]{2}$/.test(from) || !/^[a-z]{2}$/.test(to) || !texts.length) return res.status(400).json({ error: "invalid_request" });
 
-  const out = texts.map((src) => { const hit = getT.get(from, to, src); return hit ? hit.dst_text : null; });
+  // nocache: the user's own words (commands) are translated but never stored
+  const keep = !req.body.nocache;
+  const save = (src, dst) => { if (keep) putT.run(from, to, src, dst); };
+  const out = texts.map((src) => { if (!keep) return null; const hit = getT.get(from, to, src); return hit ? hit.dst_text : null; });
   const missing = [...new Set(texts.filter((_, k) => out[k] == null))];
   const done = new Map();
 
@@ -193,7 +196,7 @@ router.post("/translate", async (req, res) => {
       const chunk = missing.slice(i, i + 40);
       try {
         const tr = await translateWithClaude(chunk, from, to);
-        chunk.forEach((src, k) => { done.set(src, tr[k]); putT.run(from, to, src, tr[k]); });
+        chunk.forEach((src, k) => { done.set(src, tr[k]); save(src, tr[k]); });
       } catch (e) { console.error("[translate] claude:", e.message); }
     }
   }
@@ -202,7 +205,7 @@ router.post("/translate", async (req, res) => {
   async function worker() {
     while (i < left.length) {
       const src = left[i++];
-      try { const t = await translateWithMyMemory(src, from, to); done.set(src, t); putT.run(from, to, src, t); } catch {}
+      try { const t = await translateWithMyMemory(src, from, to); done.set(src, t); save(src, t); } catch {}
     }
   }
   await Promise.all(Array.from({ length: 5 }, worker));
@@ -217,7 +220,13 @@ router.post("/translate", async (req, res) => {
 
 router.get("/assistant/status", (req, res) => res.json({ enabled: !!process.env.ANTHROPIC_API_KEY }));
 
-router.post("/assistant", async (req, res) => {
+// In production the AI costs money per question, so only signed-in users may use it
+// (set ALLOW_GUEST_AI=true to let guests use it too).
+function aiAccess(req, res, next) {
+  const open = process.env.NODE_ENV !== "production" || process.env.ALLOW_GUEST_AI === "true";
+  return open ? next() : requireAuth(req, res, next);
+}
+router.post("/assistant", aiAccess, async (req, res) => {
   if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: "assistant_disabled" });
   const message = String(req.body.message || "").trim().slice(0, 1000);
   if (!message) return res.status(400).json({ error: "empty_message" });
@@ -316,7 +325,7 @@ router.get("/product/:code", async (req, res) => {
 });
 
 /* ---------------- "What can I cook?" from a photo (Claude vision, optional) ---------------- */
-router.post("/vision/ingredients", async (req, res) => {
+router.post("/vision/ingredients", aiAccess, async (req, res) => {
   if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: "assistant_disabled" });
   const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+=*)$/.exec(String(req.body.image || ""));
   if (!m || m[2].length > 4_000_000) return res.status(400).json({ error: "invalid_image" });

@@ -82,6 +82,21 @@ After any change in `public/`, run `npx cap sync` before rebuilding.
 
 You need a Mac with Xcode: `npm install && npm run app:ios`, then in Xcode set your Team and press ▶. Microphone and speech-recognition permission texts are already in `Info.plist`.
 
+## Security (2.2)
+
+| Protection | What it does |
+|---|---|
+| **Automatic security scan** (`.github/workflows/security.yml`) | On every upload and every Monday: GitHub CodeQL checks the code for security bugs, and `npm audit` fails if a library the app or server ships with has a known high-risk hole. Results: **Security** tab → Code scanning |
+| **Dependabot** (`.github/dependabot.yml`) | Opens a pull request when a library gets a security fix |
+| **APK fingerprint** | Each build shows the APK's SHA-256 in the run summary and in `SHA256.txt`, so you can match it with the scan on [virustotal.com](https://www.virustotal.com) |
+| **Encrypted connections only** | The Android app refuses plain `http://` and mixed content |
+| **No cloud backups** | Android backup is off, so the sign-in token isn't copied to backups |
+| **Passwords** | bcrypt on the server; PBKDF2-SHA256 (210,000 rounds) for device-only accounts |
+| **Paid AI protected** | In production, only signed-in users can use the assistant and photo feature (`ALLOW_GUEST_AI=true` to change) |
+| **Rate limits** | Sign-in, sign-up, AI, photos, translation and packet lookups |
+| **Delete my account** | Profile → Delete my account (tap twice) erases the account and data from the server and the phone |
+| **Privacy policy** | `public/privacy.html`, linked from Profile |
+
 ## What's new in 2.1
 
 | Feature | How it works | Needs |

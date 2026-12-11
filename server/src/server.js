@@ -13,6 +13,11 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
 app.disable("x-powered-by");
+// Behind a hosting proxy (Render, Railway, Fly…) this makes rate limits see the real visitor IP.
+if (process.env.TRUST_PROXY || process.env.NODE_ENV === "production") app.set("trust proxy", Number(process.env.TRUST_PROXY || 1));
+if (process.env.NODE_ENV === "production" && !process.env.CORS_ORIGIN) {
+  console.warn("[security] CORS_ORIGIN is not set: any website can call this API. Set it to your site's address, plus https://localhost for the Android app.");
+}
 app.use(
   helmet({
     contentSecurityPolicy: {
@@ -22,7 +27,7 @@ app.use(
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
         connectSrc: ["'self'", "https://api.mymemory.translated.net", "https://world.openfoodfacts.org"],
-        imgSrc: ["'self'", "data:", "https://images.unsplash.com"],
+        imgSrc: ["'self'", "data:"],
         mediaSrc: ["'self'", "data:", "blob:"],
         // only force https in production; locally the app is often tested over http://<laptop-ip>:3000
         upgradeInsecureRequests: process.env.NODE_ENV === "production" ? [] : null,
@@ -41,6 +46,7 @@ app.use("/api/auth/signup", rateLimit({ windowMs: 60 * 60e3, limit: 10 }));
 app.use("/api/assistant", rateLimit({ windowMs: 60e3, limit: 15 }));
 app.use("/api/vision", rateLimit({ windowMs: 60e3, limit: 6 }));
 app.use("/api/product", rateLimit({ windowMs: 60e3, limit: 30 }));
+app.use("/api/translate", rateLimit({ windowMs: 60e3, limit: 40 }));
 app.use("/api", rateLimit({ windowMs: 60e3, limit: 300 }));
 
 app.get("/api/health", (req, res) => {

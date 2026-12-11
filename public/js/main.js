@@ -52,6 +52,7 @@ document.addEventListener("click", (e)=>{
     case "settings-save": saveSettings(); break;
     case "set-wake": el.setAttribute("aria-checked", el.getAttribute("aria-checked")!=="true"); break;
     case "install-btn": promptInstall(); break;
+    case "delete-account": deleteAccount(); break;
     case "mic": case "voice-pill": case "mic-fab": if(el.id==="mic-fab" && S.view!=="kitchen") showView("kitchen"); toggleMic(); break;
     case "hud-on": setListening(true); break;
     case "dash-start": showView("kitchen"); setListening(true); break;

@@ -155,6 +155,12 @@ test("photo to ingredients (Claude vision)", async () => {
   // a ~2 MB photo is accepted (bigger than the normal 512 kb limit)
   const big = "data:image/jpeg;base64," + "A".repeat(2_000_000);
   assert.equal((await call("/vision/ingredients", { method: "POST", body: { image: big } })).status, 200);
+  // in production, guests can't use the paid AI (photos or questions)
+  process.env.NODE_ENV = "production";
+  assert.equal((await call("/vision/ingredients", { method: "POST", body: { image: img } })).status, 401);
+  assert.equal((await call("/assistant", { method: "POST", body: { message: "hi" } })).status, 401);
+  assert.equal((await call("/vision/ingredients", { method: "POST", tok: token, body: { image: img } })).status, 200, "signed-in user allowed");
+  delete process.env.NODE_ENV;
   delete process.env.ANTHROPIC_API_KEY;
 });
 

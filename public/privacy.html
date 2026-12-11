@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CookMate AI · Privacy policy</title>
+<meta name="theme-color" content="#14110f">
+<style>
+  :root{--bg:#14110f;--text:#f6eee4;--muted:#bfb2a3;--accent:#f0a53a;--line:rgba(255,236,214,.14)}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 "Segoe UI",system-ui,sans-serif}
+  main{max-width:760px;margin:0 auto;padding:32px 16px 64px}
+  h1{font-size:2rem;margin:0 0 .3rem}h2{font-size:1.2rem;margin:2rem 0 .5rem;color:var(--accent)}
+  p,li{color:var(--text)}.muted{color:var(--muted)}
+  table{width:100%;border-collapse:collapse;margin:.5rem 0;font-size:.95rem}
+  th,td{text-align:left;padding:.5rem;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600}
+  a{color:var(--accent)}
+  .todo{background:rgba(240,165,58,.15);border:1px dashed var(--accent);padding:0 .3rem;border-radius:4px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Privacy policy</h1>
+  <p class="muted">CookMate AI · Last updated: 11 December 2026</p>
+
+  <p>CookMate AI is a hands-free cooking assistant. This page explains what information the app uses, where it goes, and how you can delete it. In short: <b>we don't sell your data, show ads, or track you across apps, and we never record or store your voice.</b></p>
+
+  <h2>Who runs CookMate AI</h2>
+  <p>CookMate AI is run by Pratham. Contact: open an issue at <a href="https://github.com/pratham10924/cookmate-app/issues" target="_blank" rel="noopener">github.com/pratham10924/cookmate-app/issues</a>.</p>
+
+  <h2>If you use CookMate without an account (guest or device-only)</h2>
+  <p>Everything (history, favourites, shopping list, settings, timers) is stored <b>only on your device</b>. Device-only account passwords are protected with PBKDF2-SHA256 (210,000 rounds with a random salt). Nothing is sent to our server.</p>
+
+  <h2>If you create an account</h2>
+  <table>
+    <tr><th>What</th><th>Why</th></tr>
+    <tr><td>Name, email address</td><td>To sign you in and show your name</td></tr>
+    <tr><td>Password</td><td>Stored only as a bcrypt hash. Nobody, including us, can read it.</td></tr>
+    <tr><td>Languages, diet preference, allergies, wake-word setting</td><td>To show suitable recipes and warn you about allergens. <b>Allergy information is health-related</b>: it is used only for these warnings and AI answers, and is never shared for any other purpose.</td></tr>
+    <tr><td>Recipe searches, recipes opened or cooked, your place in a recipe, number of voice commands</td><td>To show your dashboard and let you continue cooking on another device</td></tr>
+    <tr><td>Favourites and shopping list</td><td>To sync them between your devices</td></tr>
+  </table>
+
+  <h2>Your voice</h2>
+  <p>CookMate does <b>not</b> record, upload or store audio. Speech is turned into text by your device's own speech service: <b>Google</b> on Android and Chrome, <b>Apple</b> on iPhone and Safari, or <b>Microsoft</b> on Edge. Those services may process the audio under their own privacy policies. Only the recognised text (for example "next step") is used by CookMate. Spoken replies are produced on your device.</p>
+
+  <h2>Services we use</h2>
+  <table>
+    <tr><th>Service</th><th>What it receives</th><th>When</th></tr>
+    <tr><td>Anthropic (Claude AI)</td><td>Your question, the recipe and step you're on, your diet and allergies. Also recipe and app text to translate.</td><td>Only if the operator has enabled AI, and only when you ask something the app can't answer itself, or use a language other than English or Hindi</td></tr>
+    <tr><td>MyMemory translation</td><td>Text to translate</td><td>Only if AI translation is not enabled</td></tr>
+    <tr><td>Open Food Facts</td><td>The barcode number of a packet you scan (never the photo: the barcode is read on your device)</td><td>Only when you use Scan a packet</td></tr>
+    <tr><td>Anthropic (Claude AI): photos</td><td>A smaller copy of the photo you take for "What can I cook?". It is not stored by CookMate</td><td>Only when you use What can I cook?</td></tr>
+    <tr><td>Google Fonts</td><td>Your IP address (to download the app's fonts)</td><td>When the app loads</td></tr>
+    <tr><td>WhatsApp or your phone's share menu</td><td>Your shopping list</td><td>Only when you tap Share</td></tr>
+  </table>
+  <p>Commands you type or say in other languages are translated to understand them, but they are <b>never saved</b> on our server. Only translations of recipe and app text are cached.</p>
+
+  <h2>Security</h2>
+  <ul>
+    <li>All connections to our server use HTTPS. The Android app refuses unencrypted connections.</li>
+    <li>Sign-ins use tokens that expire after 30 days. Sign-in attempts are rate-limited.</li>
+    <li>Android cloud backup of app data is turned off, so your sign-in token is not copied to backups.</li>
+    <li>Only you can read your history, favourites and shopping list.</li>
+  </ul>
+
+  <h2>How long we keep data, and deleting it</h2>
+  <p>We keep your account data until you delete it. To delete everything, open <b>Profile → Delete my account</b> in the app and tap twice to confirm. Your account, history, favourites and shopping list are erased from our server and from that device immediately. You can also ask us to delete it through the contact link above.</p>
+
+  <h2>Permissions the Android app asks for</h2>
+  <ul>
+    <li><b>Microphone:</b> for voice commands. Only used while voice control is on.</li>
+    <li><b>Camera / photos:</b> only when you tap Scan a packet or What can I cook?. The app opens your phone's own camera or photo picker and never takes photos by itself.</li>
+    <li><b>Notifications and alarms:</b> so cooking timers ring even when your phone is locked.</li>
+    <li><b>Internet:</b> to sync your account and use AI and translation.</li>
+  </ul>
+
+  <h2>Children</h2>
+  <p>CookMate AI is not directed at children under 13, and we do not knowingly collect their personal information.</p>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, we'll update the date above. Significant changes will be shown in the app.</p>
+
+  <p class="muted"><a href="./">← Back to CookMate AI</a></p>
+</main>
+</body>
+</html>
